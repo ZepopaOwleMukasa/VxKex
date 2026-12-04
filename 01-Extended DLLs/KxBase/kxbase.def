@@ -140,6 +140,7 @@ EXPORTS
 	;; time.c
 	GetSystemTimePreciseAsFileTime
 	QueryUnbiasedInterruptTimePrecise
+	QueryInterruptTimePrecise
 	GetDynamicTimeZoneInformationEffectiveYears
 	EnumDynamicTimeZoneInformation
 
