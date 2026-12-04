@@ -742,6 +742,9 @@ KXBASEAPI HRESULT WINAPI CopyFile2(
 KXBASEAPI VOID WINAPI GetSystemTimePreciseAsFileTime(
 	OUT	PFILETIME	SystemTimeAsFileTime);
 
+KXBASEAPI VOID WINAPI QueryInterruptTimePrecise(
+	OUT	PULONGLONG	lpInterruptTimePrecise);
+
 //
 // synch.c
 //
