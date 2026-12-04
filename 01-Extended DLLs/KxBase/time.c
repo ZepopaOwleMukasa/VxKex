@@ -55,6 +55,12 @@ KXBASEAPI VOID WINAPI QueryUnbiasedInterruptTimePrecise(
 	QueryUnbiasedInterruptTime(UnbiasedInterruptTimePrecise);
 }
 
+KXBASEAPI VOID WINAPI QueryInterruptTimePrecise(
+	OUT	PULONGLONG	lpInterruptTimePrecise)
+{
+	QueryInterruptTime(lpInterruptTimePrecise);
+}
+
 // Required for some Unity games, I think the ones that use il2cpp.
 // This function is a full implementation based on decompiled Win10 code.
 KXBASEAPI ULONG WINAPI GetDynamicTimeZoneInformationEffectiveYears(
