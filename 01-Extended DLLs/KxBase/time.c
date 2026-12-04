@@ -58,7 +58,18 @@ KXBASEAPI VOID WINAPI QueryUnbiasedInterruptTimePrecise(
 KXBASEAPI VOID WINAPI QueryInterruptTimePrecise(
 	OUT	PULONGLONG	lpInterruptTimePrecise)
 {
-	QueryInterruptTime(lpInterruptTimePrecise);
+	// Semi-stub: same accuracy as QueryInterruptTime on modern Windows.
+	// Real QueryInterruptTimePrecise is more precise (reads timer hardware),
+	// but reading SharedUserData is correct and sufficient for compatibility.
+	ULONG High1, High2, Low;
+
+	do {
+		High1 = SharedUserData->InterruptTime.High1Time;
+		Low   = SharedUserData->InterruptTime.LowPart;
+		High2 = SharedUserData->InterruptTime.High2Time;
+	} while (High1 != High2);
+
+	*lpInterruptTimePrecise = ((ULONGLONG)High1 << 32) | Low;
 }
 
 // Required for some Unity games, I think the ones that use il2cpp.
