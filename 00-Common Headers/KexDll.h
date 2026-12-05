@@ -627,14 +627,22 @@ KEXAPI NTSTATUS NTAPI VxlQueryInformationLog(
 		Severity, \
 		__VA_ARGS__)
 
-#define KexLogEvent(Severity, ...) \
-	VxlWriteLog(KexData->LogHandle, KEX_COMPONENT, Severity, __VA_ARGS__)
+// Fast path: never touch the logger if logging is disabled.
+#define KexLogEvent(Severity, ...)                                              \
+    do {                                                                        \
+        if (KexData != NULL && KexData->LogHandle != NULL) {                    \
+            VxlWriteLog(KexData->LogHandle, KEX_COMPONENT, (Severity), __VA_ARGS__); \
+        } else if (NtCurrentPeb()->BeingDebugged) {                             \
+            /* Keep debugger-visible messages when a debugger is attached */    \
+            VxlWriteLog(NULL, KEX_COMPONENT, (Severity), __VA_ARGS__);          \
+        }                                                                       \
+    } while (0)
 
-#define KexLogCriticalEvent(...)	KexLogEvent(LogSeverityCritical, __VA_ARGS__)
-#define KexLogErrorEvent(...)		KexLogEvent(LogSeverityError, __VA_ARGS__)
-#define KexLogWarningEvent(...)		KexLogEvent(LogSeverityWarning, __VA_ARGS__)
-#define KexLogInformationEvent(...)	KexLogEvent(LogSeverityInformation, __VA_ARGS__)
-#define KexLogDetailEvent(...)		KexLogEvent(LogSeverityDetail, __VA_ARGS__)
+#define KexLogCriticalEvent(...)    KexLogEvent(LogSeverityCritical, __VA_ARGS__)
+#define KexLogErrorEvent(...)       KexLogEvent(LogSeverityError, __VA_ARGS__)
+#define KexLogWarningEvent(...)     KexLogEvent(LogSeverityWarning, __VA_ARGS__)
+#define KexLogInformationEvent(...) KexLogEvent(LogSeverityInformation, __VA_ARGS__)
+#define KexLogDetailEvent(...)      KexLogEvent(LogSeverityDetail, __VA_ARGS__)
 #define KexLogUnimplementedFunctionEvent() KexLogWarningEvent(L"Unimplemented function called")
 
 #if defined(_DEBUG) || defined(RELEASE_DEBUGLOGS_ENABLED)
