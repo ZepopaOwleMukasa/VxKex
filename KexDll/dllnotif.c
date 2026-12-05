@@ -42,46 +42,49 @@
 // process is exiting.
 //
 VOID NTAPI KexDllNotificationCallback(
-	IN	LDR_DLL_NOTIFICATION_REASON	Reason,
-	IN	PCLDR_DLL_NOTIFICATION_DATA	NotificationData,
-	IN	PVOID						Context OPTIONAL)
+    IN  LDR_DLL_NOTIFICATION_REASON Reason,
+    IN  PCLDR_DLL_NOTIFICATION_DATA NotificationData,
+    IN  PVOID Context OPTIONAL)
 {
-	NTSTATUS Status;
-	STATIC CONST PCWSTR ReasonToStringLookup[] = {
-		L"(unknown: Reason=0)",
-		L"mapped",
-		L"unmapped",
-		L"(unknown: Reason=3)"
-	};
+    if (Reason != LDR_DLL_NOTIFICATION_REASON_LOADED) {
+        // Unmap path is rare and not performance-critical.
+        if (KexData && KexData->LogHandle) {
+            KexLogDetailEvent(
+                L"The DLL %wZ was unmapped\r\n\r\n"
+                L"Full path: \"%wZ\"\r\n"
+                L"Base: 0x%p (size: %I32u)",
+                NotificationData->BaseDllName,
+                NotificationData->FullDllName,
+                NotificationData->DllBase,
+                NotificationData->SizeOfImage);
+        }
+        return;
+    }
 
-	KexLogDetailEvent(
-		L"The DLL %wZ was %s\r\n\r\n"
-		L"Full path to the DLL: \"%wZ\"\r\n"
-		L"Loaded at 0x%p (size: %I32u bytes)",
-		NotificationData->BaseDllName,
-		ARRAY_LOOKUP_BOUNDS_CHECKED(ReasonToStringLookup, Reason),
-		NotificationData->FullDllName,
-		NotificationData->DllBase,
-		NotificationData->SizeOfImage);
+    // Cheap predicate first – avoid logging + ASH work for system DLLs we never rewrite.
+    if (!KexShouldRewriteStaticImportsOfDll(
+            NotificationData->FullDllName,
+            NotificationData->BaseDllName)) {
+        return;
+    }
 
-	if (Reason == LDR_DLL_NOTIFICATION_REASON_LOADED) {
-		BOOLEAN ShouldRewriteImports;
+    if (KexData && KexData->LogHandle) {
+        KexLogDetailEvent(
+            L"The DLL %wZ was mapped (will rewrite imports)\r\n\r\n"
+            L"Full path: \"%wZ\"\r\n"
+            L"Base: 0x%p (size: %I32u)",
+            NotificationData->BaseDllName,
+            NotificationData->FullDllName,
+            NotificationData->DllBase,
+            NotificationData->SizeOfImage);
+    }
 
-		ShouldRewriteImports = KexShouldRewriteStaticImportsOfDll(
-			NotificationData->FullDllName,
-			NotificationData->BaseDllName);
+    unless (KexData->IfeoParameters.DisableAppSpecific) {
+        AshDllLoadNotification(NotificationData);
+    }
 
-		unless (KexData->IfeoParameters.DisableAppSpecific) {
-			if (ShouldRewriteImports) {
-				AshDllLoadNotification(NotificationData);
-			}
-		}
-
-		if (ShouldRewriteImports) {
-			Status = KexRewriteImageImportDirectory(
-				NotificationData->DllBase,
-				NotificationData->BaseDllName,
-				NotificationData->FullDllName);
-		}
-	}
+    KexRewriteImageImportDirectory(
+        NotificationData->DllBase,
+        NotificationData->BaseDllName,
+        NotificationData->FullDllName);
 }
