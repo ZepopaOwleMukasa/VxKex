@@ -722,18 +722,25 @@ BOOLEAN KexShouldRewriteStaticImportsOfDll(
 		}
 
 		if (KexData->IfeoParameters.WinVerSpoof > WinVerSpoofWin7) {
-			UNICODE_STRING Iertutil;
-
-			RtlInitConstantUnicodeString(&Iertutil, L"iertutil.dll");
-
-			if (RtlEqualUnicodeString(BaseDllName, &Iertutil, TRUE)) {
-				//
-				// iertutil.dll checks versions and can shit itself if the
-				// version number is too high. So we need to rewrite its
-				// imports so our KXBASE version functions get applied.
-				//
-
-				return TRUE;
+			//
+			// These modules participate in IFileDialog / ShellExecute / common
+			// dialogs and contain version checks that break when the process
+			// reports > 6.1. Force import rewrite so Ext_GetVersionEx* runs.
+			//
+			STATIC CONST UNICODE_STRING ShellVersionSensitiveDlls[] = {
+				RTL_CONSTANT_STRING(L"iertutil.dll"),
+				RTL_CONSTANT_STRING(L"shell32.dll"),
+				RTL_CONSTANT_STRING(L"comdlg32.dll"),
+				RTL_CONSTANT_STRING(L"propsys.dll"),
+				RTL_CONSTANT_STRING(L"shlwapi.dll"),
+				RTL_CONSTANT_STRING(L"explorerframe.dll"),
+			};
+			ULONG i;
+		
+			for (i = 0; i < ARRAYSIZE(ShellVersionSensitiveDlls); ++i) {
+				if (RtlEqualUnicodeString(BaseDllName, &ShellVersionSensitiveDlls[i], TRUE)) {
+					return TRUE;
+				}
 			}
 		}
 
