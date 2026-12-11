@@ -149,6 +149,9 @@ EXPORTS
 
 	;; verspoof.c
 	GetVersionExA						= Ext_GetVersionExA
+	GetVersionExW						= Ext_GetVersionExW
+	VerifyVersionInfoA					= Ext_VerifyVersionInfoA
+	VerifyVersionInfoW					= Ext_VerifyVersionInfoW
 
 	;; vmem.c
 	DiscardVirtualMemory
